@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MFA — Schema</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      user-select: none;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 2rem;
+      width: 400px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 0.3rem;
+      color: #222;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .step {
+      width: 30px;
+      height: 5px;
+      border-radius: 3px;
+      background: #ddd;
+    }
+
+    .step.done {
+      background: #4ecca3;
+    }
+
+    .step.active {
+      background: #000000;
+    }
+
+    .grid-wrapper {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin: 0 auto 1rem;
+    }
+
+    canvas#lines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .dot-container {
+      width: 54px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ccc;
+      border: 3px solid #aaa;
+      transition: all 0.15s;
+    }
+
+    .dot-container:hover .dot {
+      background: #000000;
+      border-color: #000000;
+    }
+
+    .dot-container.selected .dot {
+      background: #060606;
+      border-color: #000000;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .seq-info {
+      color: #888;
+      font-size: 0.8rem;
+      margin-bottom: 0.8rem;
+      min-height: 1.2rem;
+    }
+
+    .reset-btn {
+      background: transparent;
+      border: 1px solid #ccc;
+      color: #888;
+      border-radius: 6px;
+      padding: 0.4rem 1rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      margin-bottom: 1rem;
+    }
+
+    .reset-btn:hover {
+      border-color: #000000;
+      color: #333;
+    }
+
+    button#confirmBtn {
+      width: 100%;
+      padding: 0.7rem;
+      background: #000000;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    button#confirmBtn:hover {
+      background: #000000;
+    }
+
+    button#confirmBtn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .message {
+      margin-top: 1rem;
+      padding: 0.6rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .message.error {
+      background: #fff0f0;
+      border: 1px solid #000000;
+      color: #000000;
+      display: block;
+    }
+
+    .message.success {
+      background: #f0fff4;
+      border: 1px solid #4ecca3;
+      color: #27ae60;
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>Schema de securite</h1>
+    <p class="subtitle">Tracez votre schema sur la grille (min. 4 points)</p>
+
+    <div class="steps">
+      <div class="step done"></div>
+      <div class="step done"></div>
+      <div class="step active"></div>
+    </div>
+
+    <div class="grid-wrapper">
+      <canvas id="lines" width="240" height="240"></canvas>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <p class="seq-info" id="seqInfo">Selectionnez au moins 4 points</p>
+    <button class="reset-btn" onclick="resetGrid()">Effacer</button>
+    <button id="confirmBtn" onclick="confirmSchema()" disabled>Confirmer le schema</button>
+
+    <div id="message" class="message"></div>
+  </div>
+
+  <script>
+    const grid = document.getElementById('grid');
+    const canvas = document.getElementById('lines');
+    const ctx = canvas.getContext('2d');
+    const seqInfo = document.getElementById('seqInfo');
+    const confirmBtn = document.getElementById('confirmBtn');
+
+    let sequence = [];
+    let dotEls = [];
+    let dotCenters = [];
+
+    for (let i = 0; i < 9; i++) {
+      const container = document.createElement('div');
+      container.className = 'dot-container';
+      container.dataset.index = i;
+      container.innerHTML = '<div class="dot"></div>';
+      container.addEventListener('click', () => selectDot(i));
+      grid.appendChild(container);
+      dotEls.push(container);
+    }
+
+    window.addEventListener('load', () => {
+      const wrapRect = canvas.getBoundingClientRect();
+      dotEls.forEach(el => {
+        const r = el.getBoundingClientRect();
+        dotCenters.push({
+          x: r.left + r.width / 2 - wrapRect.left,
+          y: r.top + r.height / 2 - wrapRect.top,
+        });
+      });
+    });
+
+    function selectDot(index) {
+      if (sequence.includes(index)) return;
+      sequence.push(index);
+      dotEls[index].classList.add('selected');
+      updateInfo();
+      drawLines();
+    }
+
+    function drawLines() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (sequence.length < 2 || dotCenters.length < 9) return;
+
+      ctx.strokeStyle = 'rgba(233,69,96,0.5)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+
+      const wrapRect = canvas.getBoundingClientRect();
+      dotEls.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        dotCenters[i] = {
+          x: r.left + r.width / 2 - wrapRect.left,
+          y: r.top + r.height / 2 - wrapRect.top,
+        };
+      });
+
+      const first = dotCenters[sequence[0]];
+      ctx.moveTo(first.x, first.y);
+
+      for (let i = 1; i < sequence.length; i++) {
+        const c = dotCenters[sequence[i]];
+        ctx.lineTo(c.x, c.y);
+      }
+
+      ctx.stroke();
+    }
+
+    function updateInfo() {
+      const n = sequence.length;
+      seqInfo.textContent = n >= 4 ? n + ' points ok' : n + '/4 points';
+      confirmBtn.disabled = n < 4;
+    }
+
+    function resetGrid() {
+      sequence = [];
+      dotEls.forEach(el => el.classList.remove('selected'));
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      updateInfo();
+      seqInfo.textContent = 'Selectionnez au moins 4 points';
+      document.getElementById('message').className = 'message';
+    }
+
+    async function confirmSchema() {
+      const token = localStorage.getItem('mfa_token');
+      if (!token) { window.location.href = '/auth/login'; return; }
+
+      confirmBtn.disabled = true;
+
+      try {
+        const res = await fetch('/auth/verify-schema', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token,
+          },
+          body: JSON.stringify({ sequence }),
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          localStorage.setItem('mfa_token', data.token);
+          showMessage('Authentification complete ! Redirection...', 'success');
+          setTimeout(() => window.location.href = '/home', 1200);
+        } else {
+          showMessage(data.message || 'Schema incorrect.', 'error');
+          resetGrid();
+          confirmBtn.disabled = false;
+        }
+      } catch (err) {
+        showMessage('Erreur reseau.', 'error');
+        confirmBtn.disabled = false;
+      }
+    }
+
+    function showMessage(text, type) {
+      const msg = document.getElementById('message');
+      msg.textContent = text;
+      msg.className = 'message ' + type;
+    }
+  </script>
+</body>
+
+</html>

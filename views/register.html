@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MFA — Inscription</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 2rem;
+      width: 400px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.4rem;
+      margin-bottom: 0.3rem;
+      color: #222;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      font-size: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .step {
+      font-size: 0.8rem;
+      color: #999;
+      font-weight: bold;
+    }
+
+    .step.active {
+      color: #000000;
+    }
+
+    .step.done {
+      color: #4ecca3;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: #555;
+      margin-bottom: 0.3rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.6rem;
+      background: #f9f9f9;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      color: #333;
+      font-size: 0.95rem;
+      margin-bottom: 0.8rem;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    input:focus {
+      border-color: #000000;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.7rem;
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #333;
+    }
+
+    button:disabled {
+      background: #444;
+      cursor: not-allowed;
+    }
+
+
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #ccc;
+      color: #666;
+    }
+
+    .btn-outline:hover {
+      border-color: #000000;
+      color: #333;
+      background: transparent;
+    }
+
+    .strength-bar {
+      height: 4px;
+      background: #ddd;
+      border-radius: 2px;
+      margin-top: -0.5rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .strength-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 2px;
+      transition: width 0.3s, background 0.3s;
+    }
+
+    .grid-wrapper {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto 0.75rem;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .dot-container {
+      width: 50px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ccc;
+      border: 2px solid #aaa;
+      transition: all 0.15s;
+    }
+
+    .dot-container:hover .dot {
+      background: #000000;
+      border-color: #000000;
+    }
+
+    .dot-container.selected .dot {
+      background: #000000;
+      border-color: #000000;
+      box-shadow: 0 0 8px rgba(233, 69, 96, 0.3);
+    }
+
+    .seq-info {
+      text-align: center;
+      color: #888;
+      font-size: 0.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .reset-btn {
+      display: block;
+      margin: 0 auto 1rem;
+      background: transparent;
+      border: 1px solid #ccc;
+      color: #888;
+      border-radius: 6px;
+      padding: 0.3rem 1rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      width: auto;
+    }
+
+    .reset-btn:hover {
+      border-color: #000000;
+      color: #333;
+      background: transparent;
+    }
+
+    .message {
+      margin-top: 1rem;
+      padding: 0.6rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .message.error {
+      background: #fff0f0;
+      border: 1px solid #000000;
+      color: #000000;
+      display: block;
+    }
+
+    .message.success {
+      background: #f0fff4;
+      border: 1px solid #4ecca3;
+      color: #27ae60;
+      display: block;
+    }
+
+    .login-link {
+      text-align: center;
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    .login-link a {
+      color: #000000;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>Creer un compte</h1>
+    <p class="subtitle">Inscription en 2 etapes</p>
+
+    <div class="steps">
+      <div class="step active" id="s1">1. Infos</div>
+      <div class="step" id="s2">2. Schema</div>
+    </div>
+
+    <!-- ETAPE 1 -->
+    <div class="section active" id="sec1">
+      <label>Nom d'utilisateur</label>
+      <input type="text" id="username" placeholder="Entrez votre nom d'utilisateur">
+
+      <label>Email</label>
+      <input type="email" id="email" placeholder="Entrez votre email">
+
+      <label>Telephone</label>
+      <input type="tel" id="phone" placeholder="+33 6 12 34 56 78">
+
+      <label>Mot de passe</label>
+      <input type="password" id="password" placeholder="Minimum 8 caracteres">
+      <div class="strength-bar">
+        <div class="strength-fill" id="strengthFill"></div>
+      </div>
+
+      <label>Confirmer le mot de passe</label>
+      <input type="password" id="confirmPassword" placeholder="Retapez votre mot de passe">
+
+      <button onclick="goToStep2()">Suivant</button>
+    </div>
+
+    <!-- ETAPE 2 -->
+    <div class="section" id="sec2">
+      <p class="seq-info" style="margin-bottom:1rem;color:#aaa;">Tracez votre schema secret (min. 4 points)</p>
+
+      <div class="grid-wrapper">
+        <canvas id="lines" width="220" height="220"></canvas>
+        <div class="grid" id="grid"></div>
+      </div>
+
+      <p class="seq-info" id="seqInfo">Selectionnez au moins 4 points</p>
+      <button class="reset-btn" onclick="resetGrid()">Effacer</button>
+
+      <div class="btn-row">
+        <button class="btn-outline" onclick="goToStep1()">Retour</button>
+        <button id="registerBtn" onclick="doRegister()" disabled>Creer le compte</button>
+      </div>
+    </div>
+
+    <div id="message" class="message"></div>
+    <p class="login-link">Deja un compte ? <a href="/auth/login">Se connecter</a></p>
+  </div>
+
+  <script>
+    // Password strength
+    document.getElementById('password').addEventListener('input', (e) => {
+      const v = e.target.value;
+      const score = [v.length >= 8, v.length >= 12, /[A-Z]/.test(v), /[0-9]/.test(v), /[^A-Za-z0-9]/.test(v)].filter(Boolean).length;
+      const fill = document.getElementById('strengthFill');
+      fill.style.width = (score / 5 * 100) + '%';
+      fill.style.background = ['#ef4444', '#ef4444', '#f97316', '#eab308', '#22c55e', '#22c55e'][score];
+    });
+
+    // Navigation
+    function goToStep2() {
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('confirmPassword').value;
+
+      if (!username || !email || !phone || !password)
+        return showMessage('Veuillez remplir tous les champs.', 'error');
+      if (!/^[a-zA-Z0-9_]{3,50}$/.test(username))
+        return showMessage('Username : 3-50 caracteres, lettres/chiffres/_ uniquement.', 'error');
+      if (!/\S+@\S+\.\S+/.test(email))
+        return showMessage('Adresse email invalide.', 'error');
+      if (!/^[\d\s\+\-]{8,20}$/.test(phone))
+        return showMessage('Numero de telephone invalide.', 'error');
+      if (password.length < 8)
+        return showMessage('Le mot de passe doit faire au moins 8 caracteres.', 'error');
+      if (password !== confirm)
+        return showMessage('Les mots de passe ne correspondent pas.', 'error');
+
+      clearMessage();
+      show(2);
+      setTimeout(calcCenters, 50);
+    }
+
+    function goToStep1() { clearMessage(); resetGrid(); show(1); }
+
+    function show(n) {
+      document.getElementById('sec1').classList.toggle('active', n === 1);
+      document.getElementById('sec2').classList.toggle('active', n === 2);
+      document.getElementById('s1').className = 'step ' + (n === 1 ? 'active' : 'done');
+      document.getElementById('s2').className = 'step ' + (n === 2 ? 'active' : '');
+    }
+
+    // Grille 3x3
+    const grid = document.getElementById('grid');
+    const canvas = document.getElementById('lines');
+    const ctx = canvas.getContext('2d');
+    let sequence = [], dotEls = [], centers = [];
+
+    for (let i = 0; i < 9; i++) {
+      const el = document.createElement('div');
+      el.className = 'dot-container';
+      el.innerHTML = '<div class="dot"></div>';
+      el.addEventListener('click', () => {
+        if (sequence.includes(i)) return;
+        sequence.push(i);
+        el.classList.add('selected');
+        const n = sequence.length;
+        document.getElementById('seqInfo').textContent = n >= 4 ? n + ' points ok' : n + '/4 points';
+        document.getElementById('registerBtn').disabled = n < 4;
+        drawLines();
+      });
+      grid.appendChild(el);
+      dotEls.push(el);
+    }
+
+    function calcCenters() {
+      const wr = canvas.getBoundingClientRect();
+      centers = dotEls.map(el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2 - wr.left, y: r.top + r.height / 2 - wr.top };
+      });
+    }
+
+    function drawLines() {
+      calcCenters();
+      ctx.clearRect(0, 0, 220, 220);
+      if (sequence.length < 2) return;
+      ctx.strokeStyle = 'rgba(233,69,96,0.6)';
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(centers[sequence[0]].x, centers[sequence[0]].y);
+      sequence.slice(1).forEach(i => ctx.lineTo(centers[i].x, centers[i].y));
+      ctx.stroke();
+    }
+
+    function resetGrid() {
+      sequence = [];
+      dotEls.forEach(el => el.classList.remove('selected'));
+      ctx.clearRect(0, 0, 220, 220);
+      document.getElementById('seqInfo').textContent = 'Selectionnez au moins 4 points';
+      document.getElementById('registerBtn').disabled = true;
+    }
+
+    // Inscription
+    async function doRegister() {
+      const btn = document.getElementById('registerBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creation en cours...';
+
+      try {
+        const res = await fetch('/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('username').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            phone: document.getElementById('phone').value.trim(),
+            password: document.getElementById('password').value,
+            sequence,
+          }),
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          showMessage('Compte cree ! Redirection...', 'success');
+          setTimeout(() => window.location.href = '/auth/login', 1500);
+        } else {
+          showMessage(data.message || "Erreur lors de l'inscription.", 'error');
+          btn.disabled = false;
+          btn.textContent = 'Creer le compte';
+        }
+      } catch {
+        showMessage('Erreur reseau. Reessayez.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Creer le compte';
+      }
+    }
+
+    function showMessage(t, type) {
+      const m = document.getElementById('message');
+      m.textContent = t; m.className = 'message ' + type;
+    }
+    function clearMessage() {
+      const m = document.getElementById('message');
+      m.className = 'message'; m.textContent = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      if (document.getElementById('sec1').classList.contains('active')) goToStep2();
+      else if (!document.getElementById('registerBtn').disabled) doRegister();
+    });
+  </script>
+</body>
+
+</html>

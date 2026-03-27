@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logs serveur</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; }
+
+    .topbar { background: #161b22; border-bottom: 1px solid #30363d; padding: 0.7rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+    .topbar h1 { font-size: 1rem; font-weight: 600; color: #e6edf3; }
+    .topbar-right { display: flex; align-items: center; gap: 0.8rem; }
+    .btn-back { background: transparent; border: 1px solid #30363d; color: #8b949e; padding: 0.3rem 0.8rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer; text-decoration: none; }
+    .btn-back:hover { border-color: #58a6ff; color: #58a6ff; }
+
+    .log-container { padding: 1rem 1.5rem; font-family: 'Courier New', monospace; font-size: 0.8rem; line-height: 1.6; }
+
+    .log-line { display: flex; gap: 1rem; padding: 0.15rem 0.5rem; border-radius: 3px; }
+    .log-line:hover { background: #161b22; }
+
+    .log-time { color: #484f58; min-width: 180px; flex-shrink: 0; }
+    .log-level { min-width: 45px; flex-shrink: 0; font-weight: 600; }
+    .log-level.info { color: #58a6ff; }
+    .log-level.warn { color: #d29922; }
+    .log-level.error { color: #f85149; }
+    .log-msg { color: #c9d1d9; }
+
+    .empty { text-align: center; color: #484f58; margin-top: 3rem; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Logs serveur</h1>
+    <div class="topbar-right">
+      <a href="/home" class="btn-back">Retour</a>
+    </div>
+  </div>
+
+  <div class="log-container" id="logs">
+    <p class="empty">Chargement des logs...</p>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('mfa_token');
+    if (!token) window.location.href = '/auth/login';
+
+    function formatTime(ts) {
+      var d = new Date(ts);
+      var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      var mon = months[d.getMonth()];
+      var day = d.getDate();
+      var year = d.getFullYear();
+      var h = String(d.getHours()).padStart(2, '0');
+      var m = String(d.getMinutes()).padStart(2, '0');
+      var s = String(d.getSeconds()).padStart(2, '0');
+      return mon + ' ' + day + ' ' + year + ' ' + h + ':' + m + ':' + s;
+    }
+
+    function renderLogs(logs) {
+      var container = document.getElementById('logs');
+      if (!logs.length) {
+        container.innerHTML = '<p class="empty">Aucun log disponible</p>';
+        return;
+      }
+
+      var html = '';
+      for (var i = 0; i < logs.length; i++) {
+        var log = logs[i];
+        var level = log.level || 'info';
+        var time = log.timestamp ? formatTime(log.timestamp) : '';
+        var msg = log.message || '';
+        html += '<div class="log-line">';
+        html += '<span class="log-time">' + time + '</span>';
+        html += '<span class="log-level ' + level + '">' + level.toUpperCase() + '</span>';
+        html += '<span class="log-msg">' + msg + '</span>';
+        html += '</div>';
+      }
+      container.innerHTML = html;
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function fetchLogs() {
+      fetch('/home/logs', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.success) renderLogs(data.logs);
+        })
+        .catch(function() {});
+    }
+
+    fetchLogs();
+    setInterval(fetchLogs, 3000);
+  </script>
+</body>
+</html>

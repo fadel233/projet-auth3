@@ -1,0 +1,66 @@
+services:
+  # --- Base de donnees MySQL ---
+  db:
+    image: mysql:8.0
+    container_name: mfa-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: projet-auth3
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- phpMyAdmin ---
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: mfa-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: ""
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # --- Application Node.js ---
+  app:
+    build: .
+    container_name: mfa-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ""
+      DB_NAME: projet-auth3
+      JWT_SECRET: ${JWT_SECRET:-change_ce_secret_en_production_minimum_32_caracteres}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-30m}
+      OTP_EXPIRES_MINUTES: ${OTP_EXPIRES_MINUTES:-5}
+      OTP_LENGTH: ${OTP_LENGTH:-6}
+      BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-12}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN}
+      TWILIO_PHONE_NUMBER: ${TWILIO_PHONE_NUMBER}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+
+volumes:
+  mysql_data:
