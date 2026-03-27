@@ -66,7 +66,7 @@ git --version
 ### 1. Cloner le projet
 
 ```bash
-git clone https://github.com/fadel233/projet-auth.git
+git clone https://github.com/fadel233/projet-auth3.git
 cd projet-auth3
 ```
 
